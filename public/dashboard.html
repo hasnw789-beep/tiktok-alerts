@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>لوحة تحكم التنبيهات</title>
+    <style>
+        body { font-family: Tahoma, sans-serif; background: #0f172a; color: white; padding: 40px; max-width: 600px; margin: auto; }
+        .card { background: #1e293b; padding: 25px; border-radius: 12px; margin-bottom: 20px; }
+        input { width: 70%; padding: 12px; border-radius: 8px; border: none; font-size: 16px; }
+        button { padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px; }
+        .btn-primary { background: #fe2c55; color: white; }
+        .btn-test { background: #25f4ee; color: #0f172a; width: 100%; margin-top: 10px; }
+        .url-box { background: #0f172a; padding: 12px; border-radius: 8px; direction: ltr; text-align: left; color: #38bdf8; word-break: break-all; }
+    </style>
+</head>
+<body>
+
+    <h2>إعدادات تنبيهات تيك توك</h2>
+
+    <div class="card">
+        <h3>1. الربط مع البث المباشر</h3>
+        <input type="text" id="username" placeholder="اكتب يوزر تيك توك بدون @">
+        <button class="btn-primary" onclick="connectTikTok()">اتصال</button>
+        <p id="status" style="color: #94a3b8; margin-top: 10px;">الحالة: غير متصل</p>
+    </div>
+
+    <div class="card">
+        <h3>2. رابط التنبيهات (OBS / TikTok LIVE Studio)</h3>
+        <p>انسخ هذا الرابط وأضفه كـ <b>Browser Source</b> في برنامج البث:</p>
+        <div class="url-box" id="overlay-url"></div>
+        <button class="btn-test" onclick="sendTest()">تجربة تنبيه تجريبي الآن</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let token = localStorage.getItem('user_token');
+        if (!token) {
+            token = 'user_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('user_token', token);
+        }
+
+        socket.emit('join-room', token);
+        document.getElementById('overlay-url').innerText = `${window.location.origin}/overlay.html?token=${token}`;
+
+        function connectTikTok() {
+            const username = document.getElementById('username').value.trim();
+            if (!username) return alert('يرجى كتابة اسم المستخدم');
+            document.getElementById('status').innerText = 'جاري الاتصال...';
+            socket.emit('start-tiktok', { token, username });
+        }
+
+        socket.on('status', (data) => {
+            document.getElementById('status').innerText = data.msg;
+            document.getElementById('status').style.color = data.connected ? '#4ade80' : '#f87171';
+        });
+
+        function sendTest() {
+            socket.emit('test-alert', token);
+        }
+    </script>
+</body>
+</html>
